@@ -1,6 +1,6 @@
 const blogGrid = document.querySelector('.blog-grid');
 if (blogGrid) {
-  fetch('/api/blog').then(response => response.ok ? response.json() : Promise.reject())
+  fetch('/api/content?resource=blog').then(response => response.ok ? response.json() : Promise.reject())
     .then(({ posts = [] }) => posts.forEach(post => {
       const card = document.createElement('article'); card.className = 'blog-card';
       if (post.imageUrl) { const image = document.createElement('img'); image.src = post.imageUrl; image.alt = ''; image.loading = 'lazy'; card.append(image); }
@@ -15,7 +15,7 @@ if (blogGrid) {
 
 const videoGrid = document.getElementById('published-videos');
 if (videoGrid) {
-  fetch('/api/videos').then(response => response.ok ? response.json() : Promise.reject())
+  fetch('/api/content?resource=videos').then(response => response.ok ? response.json() : Promise.reject())
     .then(({ videos = [] }) => {
       if (!videos.length) { videoGrid.textContent = 'New videos will appear here.'; return; }
       videos.forEach(video => {
@@ -74,7 +74,7 @@ if (dynamicPostPage && slug) {
     });
   }
   async function loadEngagement() {
-    const response = await fetch(`/api/blog-engagement?slug=${safeSlug}`);
+    const response = await fetch(`/api/content?resource=blog-engagement&slug=${safeSlug}`);
     if (!response.ok) throw new Error('Could not load comments.');
     const data = await response.json(); likeCount.textContent = `${data.likes} ${data.likes === 1 ? 'like' : 'likes'}`; renderComments(data.comments || []);
     const liked = JSON.parse(localStorage.getItem('sewi-liked-posts') || '[]').includes(slug);
@@ -83,7 +83,7 @@ if (dynamicPostPage && slug) {
   likeButton.addEventListener('click', async () => {
     likeButton.disabled = true;
     try {
-      const response = await fetch(`/api/blog-engagement?slug=${safeSlug}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'like', visitorId: visitorId() }) });
+      const response = await fetch(`/api/content?resource=blog-engagement&slug=${safeSlug}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'like', visitorId: visitorId() }) });
       if (!response.ok) throw new Error('Could not like this post.');
       const data = await response.json(); likeCount.textContent = `${data.likes} ${data.likes === 1 ? 'like' : 'likes'}`; likeButton.textContent = 'Liked';
       const liked = new Set(JSON.parse(localStorage.getItem('sewi-liked-posts') || '[]')); liked.add(slug); localStorage.setItem('sewi-liked-posts', JSON.stringify([...liked]));
@@ -92,13 +92,13 @@ if (dynamicPostPage && slug) {
   form.addEventListener('submit', async event => {
     event.preventDefault(); submit.disabled = true; status.textContent = 'Posting…';
     try {
-      const response = await fetch(`/api/blog-engagement?slug=${safeSlug}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'comment', ...Object.fromEntries(new FormData(form).entries()) }) });
+      const response = await fetch(`/api/content?resource=blog-engagement&slug=${safeSlug}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'comment', ...Object.fromEntries(new FormData(form).entries()) }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Could not post your comment.');
       form.reset(); status.textContent = 'Your comment has been posted.'; await loadEngagement();
     } catch (error) { status.textContent = error.message; }
     finally { submit.disabled = false; }
   });
-  fetch(`/api/blog?slug=${safeSlug}`).then(response => response.ok ? response.json() : Promise.reject(new Error('This post could not be found.')))
+  fetch(`/api/content?resource=blog&slug=${safeSlug}`).then(response => response.ok ? response.json() : Promise.reject(new Error('This post could not be found.')))
     .then(({ post }) => {
       document.title = `${post.title} | SEWI CARE HOME`;
       hero.querySelector('h1').textContent = post.title;

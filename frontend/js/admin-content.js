@@ -51,14 +51,14 @@ if (blogForm && blogList) {
       const remove = document.createElement('button'); remove.className = 'delete-photo'; remove.type = 'button'; remove.textContent = 'Delete';
       remove.addEventListener('click', async () => {
         if (!window.confirm(`Delete “${post.title}”?`)) return;
-        try { await jsonRequest(`/api/admin-blog?id=${encodeURIComponent(post._id)}`, { method: 'DELETE' }); await loadPosts(); }
+        try { await jsonRequest(`/api/content?resource=admin-blog&id=${encodeURIComponent(post._id)}`, { method: 'DELETE' }); await loadPosts(); }
         catch (error) { showStatus(blogStatus, error.message, 'error'); }
       });
       actions.append(remove); row.append(copy, actions); blogList.append(row);
     });
   }
   async function loadPosts() {
-    try { posts = (await jsonRequest('/api/admin-blog')).posts || []; renderPosts(); }
+    try { posts = (await jsonRequest('/api/content?resource=admin-blog')).posts || []; renderPosts(); }
     catch (error) { showStatus(blogStatus, error.message, 'error'); }
   }
   async function savePost(status) {
@@ -67,7 +67,7 @@ if (blogForm && blogList) {
     const body = Object.fromEntries(new FormData(blogForm).entries()); body.status = status;
     showStatus(blogStatus, status === 'published' ? 'Publishing…' : 'Saving draft…');
     try {
-      await jsonRequest('/api/admin-blog', { method: body.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      await jsonRequest('/api/content?resource=admin-blog', { method: body.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       resetBlogForm(); showStatus(blogStatus, status === 'published' ? 'Your post is published.' : 'Draft saved.', 'success'); await loadPosts();
     } catch (error) { showStatus(blogStatus, error.message, 'error'); }
     finally { saving = false; formButtons.forEach(button => button.disabled = false); }
@@ -92,7 +92,7 @@ if (videoForm && videoList) {
   });
   async function loadVideos() {
     try {
-      const { videos } = await jsonRequest('/api/admin-videos'); videoList.replaceChildren();
+      const { videos } = await jsonRequest('/api/content?resource=admin-videos'); videoList.replaceChildren();
       if (!videos.length) { videoList.textContent = 'No videos uploaded yet.'; return; }
       videos.forEach(video => {
         const row = document.createElement('div'); row.className = 'content-item';
@@ -104,7 +104,7 @@ if (videoForm && videoList) {
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'delete-photo'; remove.textContent = 'Delete';
         remove.addEventListener('click', async () => {
           if (!window.confirm(`Delete “${video.title}”?`)) return;
-          try { await jsonRequest(`/api/admin-videos?id=${encodeURIComponent(video.id)}`, { method: 'DELETE' }); await loadVideos(); }
+          try { await jsonRequest(`/api/content?resource=admin-videos&id=${encodeURIComponent(video.id)}`, { method: 'DELETE' }); await loadVideos(); }
           catch (error) { showStatus(videoStatus, error.message, 'error'); }
         });
         row.append(copy, remove); videoList.append(row);
@@ -122,7 +122,7 @@ if (videoForm && videoList) {
       const data = new FormData(videoForm);
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100);
       await uploadPresigned(`videos/${Date.now()}-${safeName}`, file, {
-        access: 'public', handleUploadUrl: '/api/admin-video-upload', multipart: true,
+        access: 'public', handleUploadUrl: '/api/content?resource=admin-video-upload', multipart: true,
         clientPayload: JSON.stringify({ title: data.get('title'), caption: data.get('caption') }),
         onUploadProgress: event => { progress.value = event.percentage; showStatus(videoStatus, `Uploading video… ${event.percentage}%`); }
       });
