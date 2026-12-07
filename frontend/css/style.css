@@ -516,6 +516,14 @@ h1, h2, h3, h4 {
   object-fit: cover;
 }
 
+.gallery-card video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #111;
+  object-fit: contain;
+}
+
 .gallery-card .meta {
   padding: 1rem 1rem 1.2rem;
 }
@@ -803,6 +811,16 @@ h1, h2, h3, h4 {
 
 .sidebar-box h3 {
   margin-top: 0;
+}
+
+.comment-entry {
+  padding: .8rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.comment-entry p {
+  margin: .35rem 0 0;
+  overflow-wrap: anywhere;
 }
 
 .search-box {

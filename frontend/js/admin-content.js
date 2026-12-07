@@ -1,0 +1,136 @@
+import { uploadPresigned } from 'https://esm.sh/@vercel/blob@2.8.2/client';
+
+const blogForm = document.getElementById('blog-post-form');
+const blogList = document.getElementById('blog-post-list');
+const blogStatus = document.getElementById('blog-status');
+const videoForm = document.getElementById('video-upload-form');
+const videoList = document.getElementById('video-list');
+const videoStatus = document.getElementById('video-status');
+
+function showStatus(element, message, kind = '') {
+  element.textContent = message;
+  element.className = `content-status ${kind}`;
+}
+async function jsonRequest(url, options = {}) {
+  const response = await fetch(url, { credentials: 'same-origin', ...options });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'Something went wrong.');
+  return result;
+}
+
+if (blogForm && blogList) {
+  const formButtons = blogForm.querySelectorAll('button');
+  const cancelEdit = document.getElementById('cancel-blog-edit');
+  let posts = [];
+  let saving = false;
+  function resetBlogForm() {
+    blogForm.reset();
+    blogForm.elements.id.value = '';
+    cancelEdit.hidden = true;
+    showStatus(blogStatus, '');
+  }
+  function renderPosts() {
+    blogList.replaceChildren();
+    if (!posts.length) { blogList.textContent = 'No posts yet. Write your first post above.'; return; }
+    posts.forEach(post => {
+      const row = document.createElement('div'); row.className = 'content-item';
+      const copy = document.createElement('div'); copy.className = 'content-item-copy';
+      const title = document.createElement('strong'); title.textContent = post.title;
+      const meta = document.createElement('p'); meta.textContent = `${post.status === 'published' ? 'Published' : 'Draft'} · ${post.category || 'News'}`;
+      copy.append(title, meta);
+      const actions = document.createElement('div'); actions.className = 'content-item-actions';
+      const edit = document.createElement('button'); edit.className = 'primary-btn'; edit.type = 'button'; edit.textContent = 'Edit';
+      edit.addEventListener('click', () => {
+        for (const key of ['id', 'title', 'category', 'excerpt', 'content']) blogForm.elements[key].value = key === 'id' ? post._id : (post[key] || '');
+        cancelEdit.hidden = false; showStatus(blogStatus, `Editing: ${post.title}`); document.getElementById('blog-management').scrollIntoView({ behavior: 'smooth' });
+      });
+      actions.append(edit);
+      if (post.status === 'published') {
+        const view = document.createElement('a'); view.className = 'primary-btn'; view.href = `/post?slug=${encodeURIComponent(post.slug)}`; view.textContent = 'View'; actions.append(view);
+      }
+      const remove = document.createElement('button'); remove.className = 'delete-photo'; remove.type = 'button'; remove.textContent = 'Delete';
+      remove.addEventListener('click', async () => {
+        if (!window.confirm(`Delete “${post.title}”?`)) return;
+        try { await jsonRequest(`/api/admin-blog?id=${encodeURIComponent(post._id)}`, { method: 'DELETE' }); await loadPosts(); }
+        catch (error) { showStatus(blogStatus, error.message, 'error'); }
+      });
+      actions.append(remove); row.append(copy, actions); blogList.append(row);
+    });
+  }
+  async function loadPosts() {
+    try { posts = (await jsonRequest('/api/admin-blog')).posts || []; renderPosts(); }
+    catch (error) { showStatus(blogStatus, error.message, 'error'); }
+  }
+  async function savePost(status) {
+    if (saving) return;
+    saving = true; formButtons.forEach(button => button.disabled = true);
+    const body = Object.fromEntries(new FormData(blogForm).entries()); body.status = status;
+    showStatus(blogStatus, status === 'published' ? 'Publishing…' : 'Saving draft…');
+    try {
+      await jsonRequest('/api/admin-blog', { method: body.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      resetBlogForm(); showStatus(blogStatus, status === 'published' ? 'Your post is published.' : 'Draft saved.', 'success'); await loadPosts();
+    } catch (error) { showStatus(blogStatus, error.message, 'error'); }
+    finally { saving = false; formButtons.forEach(button => button.disabled = false); }
+  }
+  blogForm.addEventListener('submit', event => { event.preventDefault(); savePost('published'); });
+  document.getElementById('save-blog-draft').addEventListener('click', () => savePost('draft'));
+  cancelEdit.addEventListener('click', resetBlogForm);
+  loadPosts();
+}
+
+if (videoForm && videoList) {
+  const fileField = videoForm.elements.video;
+  const preview = document.getElementById('video-preview');
+  const progress = document.getElementById('video-upload-progress');
+  const button = document.getElementById('upload-video-button');
+  let previewUrl = '';
+  fileField.addEventListener('change', () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    const file = fileField.files[0];
+    preview.hidden = !file;
+    if (file) { previewUrl = URL.createObjectURL(file); preview.src = previewUrl; }
+  });
+  async function loadVideos() {
+    try {
+      const { videos } = await jsonRequest('/api/admin-videos'); videoList.replaceChildren();
+      if (!videos.length) { videoList.textContent = 'No videos uploaded yet.'; return; }
+      videos.forEach(video => {
+        const row = document.createElement('div'); row.className = 'content-item';
+        const copy = document.createElement('div'); copy.className = 'content-item-copy';
+        const title = document.createElement('strong'); title.textContent = video.title;
+        const caption = document.createElement('p'); caption.textContent = video.caption || '';
+        const link = document.createElement('a'); link.href = video.url; link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'Open video';
+        copy.append(title, caption, link);
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'delete-photo'; remove.textContent = 'Delete';
+        remove.addEventListener('click', async () => {
+          if (!window.confirm(`Delete “${video.title}”?`)) return;
+          try { await jsonRequest(`/api/admin-videos?id=${encodeURIComponent(video.id)}`, { method: 'DELETE' }); await loadVideos(); }
+          catch (error) { showStatus(videoStatus, error.message, 'error'); }
+        });
+        row.append(copy, remove); videoList.append(row);
+      });
+    } catch (error) { showStatus(videoStatus, error.message, 'error'); }
+  }
+  videoForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const file = fileField.files[0];
+    const allowed = ['video/mp4', 'video/webm', 'video/quicktime'];
+    if (!file || !allowed.includes(file.type) || file.size > 100 * 1024 * 1024) return showStatus(videoStatus, 'Choose an MP4, WebM, or MOV video up to 100 MB.', 'error');
+    button.disabled = true; progress.hidden = false; progress.value = 0;
+    showStatus(videoStatus, 'Uploading video… Keep this page open until it finishes.');
+    try {
+      const data = new FormData(videoForm);
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100);
+      await uploadPresigned(`videos/${Date.now()}-${safeName}`, file, {
+        access: 'public', handleUploadUrl: '/api/admin-video-upload', multipart: true,
+        clientPayload: JSON.stringify({ title: data.get('title'), caption: data.get('caption') }),
+        onUploadProgress: event => { progress.value = event.percentage; showStatus(videoStatus, `Uploading video… ${event.percentage}%`); }
+      });
+      videoForm.reset(); preview.hidden = true; preview.removeAttribute('src');
+      if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = '';
+      progress.value = 100; showStatus(videoStatus, 'Video uploaded and published on the Gallery page.', 'success'); await loadVideos();
+    } catch (error) { showStatus(videoStatus, error.message || 'Video upload failed.', 'error'); }
+    finally { button.disabled = false; }
+  });
+  loadVideos();
+}
