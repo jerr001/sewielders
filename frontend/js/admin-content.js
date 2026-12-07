@@ -28,6 +28,7 @@ if (blogForm && blogList) {
   let posts = [];
   let saving = false;
   let imagePreviewUrl = '';
+  let removeExistingImage = false;
   function showBlogImage(source) {
     imagePreview.hidden = !source;
     removeImageButton.hidden = !source;
@@ -42,16 +43,18 @@ if (blogForm && blogList) {
     showBlogImage('');
   }
   imageField.addEventListener('change', () => {
+    if (imageField.files[0]) removeExistingImage = false;
     if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
     imagePreviewUrl = imageField.files[0] ? URL.createObjectURL(imageField.files[0]) : '';
     showBlogImage(imagePreviewUrl || blogForm.elements.imageUrl.value);
   });
-  removeImageButton.addEventListener('click', clearBlogImage);
+  removeImageButton.addEventListener('click', () => { clearBlogImage(); removeExistingImage = true; });
   function resetBlogForm() {
     blogForm.reset();
     blogForm.elements.id.value = '';
     blogForm.elements.imageUrl.value = '';
     clearBlogImage();
+    removeExistingImage = false;
     imageProgress.hidden = true;
     imageProgress.value = 0;
     cancelEdit.hidden = true;
@@ -76,6 +79,7 @@ if (blogForm && blogList) {
       edit.addEventListener('click', () => {
         for (const key of ['id', 'title', 'category', 'excerpt', 'content']) blogForm.elements[key].value = key === 'id' ? post._id : (post[key] || '');
         clearBlogImage();
+        removeExistingImage = false;
         blogForm.elements.imageUrl.value = post.imageUrl || '';
         showBlogImage(post.imageUrl || '');
         cancelEdit.hidden = false; showStatus(blogStatus, `Editing: ${post.title}`); document.getElementById('blog-management').scrollIntoView({ behavior: 'smooth' });
@@ -122,16 +126,28 @@ if (blogForm && blogList) {
           clientPayload: JSON.stringify({ kind: 'blog-image' }),
           onUploadProgress: event => { imageProgress.value = event.percentage; showStatus(blogStatus, `Uploading blog picture... ${event.percentage}%`); }
         });
+        if (!uploadedImage?.url) throw new Error('The image uploaded, but its link could not be saved. Please try again.');
         body.imageUrl = uploadedImage.url;
         blogForm.elements.imageUrl.value = uploadedImage.url;
+        removeExistingImage = false;
         imageField.value = '';
         if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
         imagePreviewUrl = '';
         showBlogImage(uploadedImage.url);
       }
       body.imageUrl = blogForm.elements.imageUrl.value;
-      await jsonRequest('/api/content?resource=admin-blog', { method: body.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      resetBlogForm(); showStatus(blogStatus, status === 'published' ? 'Your post is published.' : 'Draft saved.', 'success'); await loadPosts();
+      body.clearImage = removeExistingImage;
+      const result = await jsonRequest('/api/content?resource=admin-blog', { method: body.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (result.post?.imageUrl !== body.imageUrl) throw new Error('The post was saved, but its picture was not. Please add the picture again and retry.');
+      if (body.id) {
+        imageField.value = '';
+        if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+        imagePreviewUrl = '';
+        blogForm.elements.imageUrl.value = result.post.imageUrl || '';
+        showBlogImage(result.post.imageUrl || '');
+        removeExistingImage = false;
+      } else resetBlogForm();
+      showStatus(blogStatus, `${status === 'published' ? 'Your post is published.' : 'Draft saved.'}${result.post.imageUrl ? ' Picture saved.' : ''}`, 'success'); await loadPosts();
     } catch (error) { showStatus(blogStatus, error.message, 'error'); }
     finally { saving = false; formButtons.forEach(button => button.disabled = false); }
   }
