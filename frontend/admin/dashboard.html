@@ -140,6 +140,7 @@
       .content-item-copy { min-width: 0; overflow-wrap: anywhere; }
       .content-item-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
       .video-upload-preview { width: min(100%, 520px); max-height: 300px; background: #111; border-radius: 12px; }
+      .blog-image-preview { display: block; width: min(100%, 420px); max-height: 280px; object-fit: cover; border-radius: 12px; }
       .content-status { min-height: 1.5em; }
       .content-status.error { color: #a32626; }
       .content-status.success { color: #176b3a; }
@@ -217,8 +218,13 @@
             <p>Write a post, save it as a draft, or publish it on the website. Published posts can receive likes and comments.</p>
             <form class="content-form" id="blog-post-form">
               <input type="hidden" name="id" />
+              <input type="hidden" name="imageUrl" />
               <label>Post title<input name="title" maxlength="140" required /></label>
               <label>Category<input name="category" maxlength="50" placeholder="Care, Community, Advocacy" /></label>
+              <label>Post picture (optional)<input name="coverImage" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+              <img class="blog-image-preview" id="blog-image-preview" alt="Blog picture preview" hidden />
+              <button class="delete-photo" id="remove-blog-image" type="button" hidden>Remove picture</button>
+              <progress id="blog-image-progress" max="100" value="0" hidden></progress>
               <label>Short summary<textarea name="excerpt" maxlength="400" rows="3" placeholder="A short introduction shown on the blog page"></textarea></label>
               <label>Post text<textarea name="content" maxlength="30000" required placeholder="Write your blog post here"></textarea></label>
               <div class="content-actions">
@@ -284,15 +290,15 @@
           </section>
           <section class="stats-grid">
             <article class="stat-card">
-              <div class="stat-number">18</div>
+              <div class="stat-number" id="blog-total-count">0</div>
               <div>Total Blog Posts</div>
             </article>
             <article class="stat-card">
-              <div class="stat-number">11</div>
+              <div class="stat-number" id="blog-published-count">0</div>
               <div>Published</div>
             </article>
             <article class="stat-card">
-              <div class="stat-number">7</div>
+              <div class="stat-number" id="blog-draft-count">0</div>
               <div>Drafts</div>
             </article>
             <article class="stat-card">
@@ -301,14 +307,6 @@
             </article>
           </section>
 
-          <section class="card">
-            <h2>Recent posts</h2>
-            <ul class="info-list">
-              <li>Helping older adults live with dignity</li>
-              <li>Why companionship matters in aging</li>
-              <li>Designing care around the human being</li>
-            </ul>
-          </section>
         </main>
       </div>
     </div>

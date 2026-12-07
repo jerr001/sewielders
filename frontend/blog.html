@@ -60,75 +60,8 @@
 
       <section class="section">
         <div class="container">
-          <div class="gallery-toolbar">
-            <div class="search-box" style="max-width: 360px; width: 100%;">
-              <span>⌕</span>
-              <input type="search" placeholder="Search articles" aria-label="Search articles" />
-            </div>
-            <div class="filter-list" aria-label="Article filters">
-              <button type="button" class="active">All</button>
-              <button type="button">Care</button>
-              <button type="button">Community</button>
-              <button type="button">Advocacy</button>
-            </div>
-          </div>
-
-          <div class="blog-grid">
-            <article class="blog-card">
-              <img src="https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=900&q=80" alt="Older adult enjoying a peaceful outdoor moment" />
-              <div class="blog-card-body">
-                <div class="blog-meta">Care</div>
-                <h3>Helping older adults live with dignity</h3>
-                <p>Practical support and compassionate care can create more fulfilling and secure golden years.</p>
-                <a class="read-link" href="post.html">Read more</a>
-              </div>
-            </article>
-            <article class="blog-card">
-              <img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=900&q=80" alt="Support volunteer spending time with elder" />
-              <div class="blog-card-body">
-                <div class="blog-meta">Community</div>
-                <h3>Why companionship matters in aging</h3>
-                <p>Meaningful relationships and regular contact help elders feel seen, safe and connected.</p>
-                <a class="read-link" href="post.html">Read more</a>
-              </div>
-            </article>
-            <article class="blog-card">
-              <img src="https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=900&q=80" alt="Caregiver with older adult in a warm room" />
-              <div class="blog-card-body">
-                <div class="blog-meta">Advocacy</div>
-                <h3>Designing care around the human being</h3>
-                <p>The most effective support is built around dignity, personal history, and individual needs.</p>
-                <a class="read-link" href="post.html">Read more</a>
-              </div>
-            </article>
-            <article class="blog-card">
-              <img src="https://images.unsplash.com/photo-1544027993-37dbfe43562a?auto=format&fit=crop&w=900&q=80" alt="Caregiver assisting an elder" />
-              <div class="blog-card-body">
-                <div class="blog-meta">Support</div>
-                <h3>Listening first: the heart of elder care</h3>
-                <p>Trust grows when care is shaped by listening, patience and a deep respect for lived experience.</p>
-                <a class="read-link" href="post.html">Read more</a>
-              </div>
-            </article>
-            <article class="blog-card">
-              <img src="https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=900&q=80" alt="Seniors gathering in a community space" />
-              <div class="blog-card-body">
-                <div class="blog-meta">Wellbeing</div>
-                <h3>Creating spaces where people feel at home</h3>
-                <p>Comfortable, welcoming environments can improve emotional wellbeing and social participation.</p>
-                <a class="read-link" href="post.html">Read more</a>
-              </div>
-            </article>
-            <article class="blog-card">
-              <img src="https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=900&q=80" alt="Senior person smiling while being supported" />
-              <div class="blog-card-body">
-                <div class="blog-meta">Care</div>
-                <h3>Small acts of kindness that change lives</h3>
-                <p>Every supportive gesture, conversation and check-in can meaningfully improve an elder's day.</p>
-                <a class="read-link" href="post.html">Read more</a>
-              </div>
-            </article>
-          </div>
+          <div class="blog-grid" id="blog-grid"></div>
+          <p id="blog-empty-state" class="blog-empty-state" role="status" aria-live="polite">Loading blog posts...</p>
         </div>
       </section>
     </main>

@@ -21,11 +21,39 @@ async function jsonRequest(url, options = {}) {
 if (blogForm && blogList) {
   const formButtons = blogForm.querySelectorAll('button');
   const cancelEdit = document.getElementById('cancel-blog-edit');
+  const imageField = blogForm.elements.coverImage;
+  const imagePreview = document.getElementById('blog-image-preview');
+  const removeImageButton = document.getElementById('remove-blog-image');
+  const imageProgress = document.getElementById('blog-image-progress');
   let posts = [];
   let saving = false;
+  let imagePreviewUrl = '';
+  function showBlogImage(source) {
+    imagePreview.hidden = !source;
+    removeImageButton.hidden = !source;
+    if (source) imagePreview.src = source;
+    else imagePreview.removeAttribute('src');
+  }
+  function clearBlogImage() {
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    imagePreviewUrl = '';
+    imageField.value = '';
+    blogForm.elements.imageUrl.value = '';
+    showBlogImage('');
+  }
+  imageField.addEventListener('change', () => {
+    if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+    imagePreviewUrl = imageField.files[0] ? URL.createObjectURL(imageField.files[0]) : '';
+    showBlogImage(imagePreviewUrl || blogForm.elements.imageUrl.value);
+  });
+  removeImageButton.addEventListener('click', clearBlogImage);
   function resetBlogForm() {
     blogForm.reset();
     blogForm.elements.id.value = '';
+    blogForm.elements.imageUrl.value = '';
+    clearBlogImage();
+    imageProgress.hidden = true;
+    imageProgress.value = 0;
     cancelEdit.hidden = true;
     showStatus(blogStatus, '');
   }
@@ -42,6 +70,9 @@ if (blogForm && blogList) {
       const edit = document.createElement('button'); edit.className = 'primary-btn'; edit.type = 'button'; edit.textContent = 'Edit';
       edit.addEventListener('click', () => {
         for (const key of ['id', 'title', 'category', 'excerpt', 'content']) blogForm.elements[key].value = key === 'id' ? post._id : (post[key] || '');
+        clearBlogImage();
+        blogForm.elements.imageUrl.value = post.imageUrl || '';
+        showBlogImage(post.imageUrl || '');
         cancelEdit.hidden = false; showStatus(blogStatus, `Editing: ${post.title}`); document.getElementById('blog-management').scrollIntoView({ behavior: 'smooth' });
       });
       actions.append(edit);
@@ -58,15 +89,42 @@ if (blogForm && blogList) {
     });
   }
   async function loadPosts() {
-    try { posts = (await jsonRequest('/api/content?resource=admin-blog')).posts || []; renderPosts(); }
+    try {
+      posts = (await jsonRequest('/api/content?resource=admin-blog')).posts || [];
+      renderPosts();
+      document.getElementById('blog-total-count').textContent = posts.length;
+      document.getElementById('blog-published-count').textContent = posts.filter(post => post.status === 'published').length;
+      document.getElementById('blog-draft-count').textContent = posts.filter(post => post.status !== 'published').length;
+    }
     catch (error) { showStatus(blogStatus, error.message, 'error'); }
   }
   async function savePost(status) {
     if (saving) return;
     saving = true; formButtons.forEach(button => button.disabled = true);
     const body = Object.fromEntries(new FormData(blogForm).entries()); body.status = status;
-    showStatus(blogStatus, status === 'published' ? 'Publishing…' : 'Saving draft…');
+    delete body.coverImage;
+    showStatus(blogStatus, status === 'published' ? 'Publishing...' : 'Saving draft...');
     try {
+      const imageFile = imageField.files[0];
+      if (imageFile) {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(imageFile.type) || imageFile.size > 8 * 1024 * 1024) throw new Error('Choose a JPG, PNG, or WebP image up to 8 MB.');
+        imageProgress.hidden = false; imageProgress.value = 0;
+        showStatus(blogStatus, 'Uploading blog picture...');
+        const safeName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100);
+        const uploadedImage = await uploadPresigned(`blog-images/${Date.now()}-${safeName}`, imageFile, {
+          access: 'public', contentType: imageFile.type,
+          handleUploadUrl: '/api/content?resource=admin-blog-image-upload',
+          clientPayload: JSON.stringify({ kind: 'blog-image' }),
+          onUploadProgress: event => { imageProgress.value = event.percentage; showStatus(blogStatus, `Uploading blog picture... ${event.percentage}%`); }
+        });
+        body.imageUrl = uploadedImage.url;
+        blogForm.elements.imageUrl.value = uploadedImage.url;
+        imageField.value = '';
+        if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+        imagePreviewUrl = '';
+        showBlogImage(uploadedImage.url);
+      }
+      body.imageUrl = blogForm.elements.imageUrl.value;
       await jsonRequest('/api/content?resource=admin-blog', { method: body.id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       resetBlogForm(); showStatus(blogStatus, status === 'published' ? 'Your post is published.' : 'Draft saved.', 'success'); await loadPosts();
     } catch (error) { showStatus(blogStatus, error.message, 'error'); }

@@ -10,7 +10,8 @@ const handlers = {
   'blog-engagement': require('../lib/content-api/blog-engagement'),
   videos: require('../lib/content-api/videos'),
   'admin-videos': require('../lib/content-api/admin-videos'),
-  'admin-video-upload': require('../lib/content-api/admin-video-upload')
+  'admin-video-upload': require('../lib/content-api/admin-video-upload'),
+  'admin-blog-image-upload': require('../lib/content-api/admin-video-upload')
 };
 
 module.exports = async function handler(req, res) {
