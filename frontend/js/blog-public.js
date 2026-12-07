@@ -73,6 +73,13 @@ if (dynamicPostPage && slug) {
     }
     return id;
   }
+  let liked = false;
+  function setLiked(value) {
+    liked = value;
+    likeButton.classList.toggle('is-liked', liked);
+    likeButton.setAttribute('aria-pressed', String(liked));
+    likeLabel.textContent = liked ? 'Unlike' : 'Like';
+  }
   function renderComments(items) {
     comments.replaceChildren();
     commentsCount.textContent = ` (${items.length})`;
@@ -87,20 +94,20 @@ if (dynamicPostPage && slug) {
     });
   }
   async function loadEngagement() {
-    const response = await fetch(`/api/content?resource=blog-engagement&slug=${safeSlug}`);
+    const response = await fetch(`/api/content?resource=blog-engagement&slug=${safeSlug}&visitorId=${encodeURIComponent(visitorId())}`);
     if (!response.ok) throw new Error('Could not load comments.');
-    const data = await response.json(); likeCount.textContent = `${data.likes} ${data.likes === 1 ? 'like' : 'likes'}`; renderComments(data.comments || []);
-    const liked = JSON.parse(localStorage.getItem('sewi-liked-posts') || '[]').includes(slug);
-    likeButton.disabled = liked; likeButton.classList.toggle('is-liked', liked); likeLabel.textContent = liked ? 'Liked' : 'Like';
+    const data = await response.json(); likeCount.textContent = `${data.likes} ${data.likes === 1 ? 'like' : 'likes'}`; renderComments(data.comments || []); setLiked(Boolean(data.liked));
   }
   likeButton.addEventListener('click', async () => {
     likeButton.disabled = true;
     try {
-      const response = await fetch(`/api/content?resource=blog-engagement&slug=${safeSlug}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'like', visitorId: visitorId() }) });
-      if (!response.ok) throw new Error('Could not like this post.');
-      const data = await response.json(); likeCount.textContent = `${data.likes} ${data.likes === 1 ? 'like' : 'likes'}`; likeLabel.textContent = 'Liked'; likeButton.classList.add('is-liked');
-      const liked = new Set(JSON.parse(localStorage.getItem('sewi-liked-posts') || '[]')); liked.add(slug); localStorage.setItem('sewi-liked-posts', JSON.stringify([...liked]));
-    } catch (error) { likeButton.disabled = false; likeCount.textContent = error.message; }
+      const nextLiked = !liked;
+      const response = await fetch(`/api/content?resource=blog-engagement&slug=${safeSlug}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: nextLiked ? 'like' : 'unlike', visitorId: visitorId() }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Could not update your like.');
+      likeCount.textContent = `${data.likes} ${data.likes === 1 ? 'like' : 'likes'}`; setLiked(Boolean(data.liked));
+    } catch (error) { likeCount.textContent = error.message; }
+    finally { likeButton.disabled = false; }
   });
   form.addEventListener('submit', async event => {
     event.preventDefault(); submit.disabled = true; status.textContent = 'Posting...';

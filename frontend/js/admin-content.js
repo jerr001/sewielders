@@ -64,7 +64,12 @@ if (blogForm && blogList) {
       const row = document.createElement('div'); row.className = 'content-item';
       const copy = document.createElement('div'); copy.className = 'content-item-copy';
       const title = document.createElement('strong'); title.textContent = post.title;
-      const meta = document.createElement('p'); meta.textContent = `${post.status === 'published' ? 'Published' : 'Draft'} · ${post.category || 'News'}`;
+      const meta = document.createElement('p'); meta.textContent = `${post.status === 'published' ? 'Published' : 'Draft'} · ${post.category || 'News'} · ${post.imageUrl ? 'Picture attached' : 'No picture'}`;
+      if (post.imageUrl) {
+        const image = document.createElement('img'); image.className = 'blog-post-thumb'; image.src = post.imageUrl; image.alt = `Picture for ${post.title}`; image.loading = 'lazy';
+        image.addEventListener('error', () => image.remove(), { once: true });
+        copy.append(image);
+      }
       copy.append(title, meta);
       const actions = document.createElement('div'); actions.className = 'content-item-actions';
       const edit = document.createElement('button'); edit.className = 'primary-btn'; edit.type = 'button'; edit.textContent = 'Edit';
