@@ -501,6 +501,38 @@ h1, h2, h3, h4 {
   gap: 1.2rem;
 }
 
+.gallery-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .7rem;
+  margin-top: 1.1rem;
+}
+
+.gallery-section-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .65rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--primary-color);
+  background: var(--surface);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color .2s ease, color .2s ease, transform .2s ease;
+}
+
+.gallery-section-nav a:hover,
+.gallery-section-nav a:focus-visible {
+  color: #fff;
+  background: var(--accent-strong);
+  transform: translateY(-1px);
+}
+
+#gallery-photos,
+#gallery-videos { scroll-margin-top: 100px; }
+
 .gallery-card {
   position: relative;
   overflow: hidden;
