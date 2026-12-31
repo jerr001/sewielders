@@ -161,6 +161,21 @@
       </div>
     </footer>
 
+    <dialog class="gallery-lightbox" id="gallery-lightbox" aria-label="Expanded gallery image">
+      <div class="gallery-lightbox-inner">
+        <div class="gallery-lightbox-toolbar">
+          <p class="gallery-lightbox-title" id="gallery-lightbox-title"></p>
+          <button type="button" id="gallery-zoom-out" aria-label="Zoom out">−</button>
+          <button type="button" id="gallery-zoom-reset" aria-label="Reset zoom">Reset</button>
+          <button type="button" id="gallery-zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" class="gallery-lightbox-close" id="gallery-lightbox-close" aria-label="Close image">×</button>
+        </div>
+        <div class="gallery-lightbox-stage" id="gallery-lightbox-stage">
+          <img id="gallery-lightbox-image" alt="" />
+        </div>
+      </div>
+    </dialog>
+
     <script src="js/site-settings.js"></script>
     <script src="js/main.js"></script>
     <script src="js/gallery.js"></script>

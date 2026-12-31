@@ -20,3 +20,103 @@ if (galleryGrid && galleryCardTemplate) {
     })
     .catch(() => {});
 }
+
+const photoGrid = document.querySelector('.gallery-grid:not(#published-videos)');
+const lightbox = document.getElementById('gallery-lightbox');
+const lightboxImage = document.getElementById('gallery-lightbox-image');
+const lightboxTitle = document.getElementById('gallery-lightbox-title');
+const lightboxStage = document.getElementById('gallery-lightbox-stage');
+
+if (photoGrid && lightbox && lightboxImage && lightboxStage) {
+  let zoom = 1;
+  let offsetX = 0;
+  let offsetY = 0;
+  let drag = null;
+  let lastFocusedImage = null;
+
+  function paintZoom() {
+    lightboxImage.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${zoom})`;
+    lightboxImage.classList.toggle('is-dragging', Boolean(drag));
+  }
+
+  function changeZoom(nextZoom) {
+    zoom = Math.min(4, Math.max(1, nextZoom));
+    if (zoom === 1) { offsetX = 0; offsetY = 0; }
+    paintZoom();
+  }
+
+  function openImage(image) {
+    lastFocusedImage = image;
+    const card = image.closest('.gallery-card');
+    lightboxImage.src = image.currentSrc || image.src;
+    lightboxImage.alt = image.alt || card?.querySelector('h3')?.textContent || 'Expanded gallery photo';
+    lightboxTitle.textContent = card?.querySelector('h3')?.textContent || image.alt || 'Gallery photo';
+    zoom = 1;
+    offsetX = 0;
+    offsetY = 0;
+    paintZoom();
+    lightbox.showModal();
+    document.getElementById('gallery-lightbox-close').focus();
+  }
+
+  function makeImageOpenable(image) {
+    image.tabIndex = 0;
+    image.setAttribute('role', 'button');
+    const caption = image.closest('.gallery-card')?.querySelector('h3')?.textContent || image.alt || 'Gallery photo';
+    image.setAttribute('aria-label', `Open image: ${caption}`);
+  }
+
+  photoGrid.querySelectorAll('.gallery-card img').forEach(makeImageOpenable);
+  photoGrid.addEventListener('click', event => {
+    const image = event.target.closest('.gallery-card img');
+    if (image && photoGrid.contains(image)) openImage(image);
+  });
+  photoGrid.addEventListener('keydown', event => {
+    if (event.target.matches('.gallery-card img') && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      openImage(event.target);
+    }
+  });
+
+  document.getElementById('gallery-zoom-in').addEventListener('click', () => changeZoom(zoom + .5));
+  document.getElementById('gallery-zoom-out').addEventListener('click', () => changeZoom(zoom - .5));
+  document.getElementById('gallery-zoom-reset').addEventListener('click', () => changeZoom(1));
+  document.getElementById('gallery-lightbox-close').addEventListener('click', () => lightbox.close());
+  lightbox.addEventListener('close', () => {
+    drag = null;
+    lightboxImage.removeAttribute('src');
+    lastFocusedImage?.focus();
+  });
+  lightbox.addEventListener('click', event => {
+    if (event.target === lightbox) lightbox.close();
+  });
+  lightboxStage.addEventListener('wheel', event => {
+    event.preventDefault();
+    changeZoom(zoom + (event.deltaY < 0 ? .25 : -.25));
+  }, { passive: false });
+  lightboxImage.addEventListener('pointerdown', event => {
+    if (zoom <= 1) return;
+    drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: offsetX, startY: offsetY };
+    lightboxImage.setPointerCapture(event.pointerId);
+    paintZoom();
+  });
+  lightboxImage.addEventListener('pointermove', event => {
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    offsetX = drag.startX + event.clientX - drag.x;
+    offsetY = drag.startY + event.clientY - drag.y;
+    paintZoom();
+  });
+  const endDrag = () => { drag = null; paintZoom(); };
+  lightboxImage.addEventListener('pointerup', endDrag);
+  lightboxImage.addEventListener('pointercancel', endDrag);
+  lightbox.addEventListener('close', endDrag);
+
+  const galleryObserver = new MutationObserver(records => {
+    records.forEach(record => record.addedNodes.forEach(node => {
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      if (node.matches?.('.gallery-card img')) makeImageOpenable(node);
+      node.querySelectorAll?.('.gallery-card img').forEach(makeImageOpenable);
+    }));
+  });
+  galleryObserver.observe(photoGrid, { childList: true, subtree: true });
+}
