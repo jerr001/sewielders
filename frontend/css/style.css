@@ -606,8 +606,8 @@ h1, h2, h3, h4 {
 .gallery-lightbox-toolbar button { min-width: 42px; min-height: 40px; border: 1px solid #555; border-radius: 8px; color: #fff; background: #303030; font: inherit; cursor: pointer; }
 .gallery-lightbox-toolbar button:hover { background: #444; }
 .gallery-lightbox-toolbar .gallery-lightbox-close { margin-left: .35rem; }
-.gallery-lightbox-stage { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; touch-action: pan-x pan-y; }
-.gallery-lightbox-stage img { display: block; flex: 0 0 auto; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; cursor: grab; user-select: none; transform-origin: center; }
+.gallery-lightbox-stage { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; touch-action: pan-x pan-y; }
+.gallery-lightbox-stage img { display: block; flex: 0 1 auto; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; cursor: grab; user-select: none; transform-origin: center; }
 .gallery-lightbox-stage img.is-dragging { cursor: grabbing; touch-action: none; }
 
 .gallery-card video {

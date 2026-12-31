@@ -36,24 +36,15 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
   let currentImageIndex = -1;
 
   function paintZoom() {
-    lightboxImage.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${zoom})`;
+    lightboxImage.style.transform = zoom === 1 && offsetX === 0 && offsetY === 0
+      ? 'none'
+      : `translate(${offsetX}px, ${offsetY}px) scale(${zoom})`;
     lightboxImage.classList.toggle('is-dragging', Boolean(drag));
   }
 
   function changeZoom(nextZoom) {
     zoom = Math.min(4, Math.max(1, nextZoom));
     if (zoom === 1) { offsetX = 0; offsetY = 0; }
-    paintZoom();
-  }
-
-  function fitImageToStage() {
-    if (!lightboxImage.naturalWidth || !lightboxImage.naturalHeight) return;
-    const stageRect = lightboxStage.getBoundingClientRect();
-    const availableWidth = Math.max(1, stageRect.width - 24);
-    const availableHeight = Math.max(1, stageRect.height - 24);
-    const fit = Math.min(availableWidth / lightboxImage.naturalWidth, availableHeight / lightboxImage.naturalHeight);
-    lightboxImage.style.width = `${lightboxImage.naturalWidth * fit}px`;
-    lightboxImage.style.height = `${lightboxImage.naturalHeight * fit}px`;
     paintZoom();
   }
 
@@ -68,12 +59,10 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
     zoom = 1;
     offsetX = 0;
     offsetY = 0;
-    lightboxImage.onload = fitImageToStage;
     lightboxImage.src = image.currentSrc || image.src;
     lightboxImage.alt = image.alt || card?.querySelector('h3')?.textContent || 'Expanded gallery photo';
     lightboxTitle.textContent = card?.querySelector('h3')?.textContent || image.alt || 'Gallery photo';
     paintZoom();
-    requestAnimationFrame(fitImageToStage);
   }
 
   function openImage(image) {
@@ -115,7 +104,6 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
   document.getElementById('gallery-lightbox-close').addEventListener('click', () => lightbox.close());
   lightbox.addEventListener('close', () => {
     drag = null;
-    lightboxImage.onload = null;
     lightboxImage.removeAttribute('src');
     lastFocusedImage?.focus();
   });
@@ -147,9 +135,6 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
   lightboxImage.addEventListener('pointerup', endDrag);
   lightboxImage.addEventListener('pointercancel', endDrag);
   lightbox.addEventListener('close', endDrag);
-  window.addEventListener('resize', () => {
-    if (lightbox.open && zoom === 1) fitImageToStage();
-  });
 
   const galleryObserver = new MutationObserver(records => {
     records.forEach(record => record.addedNodes.forEach(node => {
