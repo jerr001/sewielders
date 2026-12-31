@@ -91,6 +91,7 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
     if (event.target === lightbox) lightbox.close();
   });
   lightboxStage.addEventListener('wheel', event => {
+    if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     changeZoom(zoom + (event.deltaY < 0 ? .25 : -.25));
   }, { passive: false });
