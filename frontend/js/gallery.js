@@ -33,9 +33,10 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
   let offsetY = 0;
   let drag = null;
   let lastFocusedImage = null;
+  let currentImageIndex = -1;
 
   function paintZoom() {
-    lightboxImage.style.transform = `translate(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px)) scale(${zoom})`;
+    lightboxImage.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${zoom})`;
     lightboxImage.classList.toggle('is-dragging', Boolean(drag));
   }
 
@@ -56,20 +57,35 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
     paintZoom();
   }
 
-  function openImage(image) {
+  function showImageAt(index) {
+    const images = Array.from(photoGrid.querySelectorAll('.gallery-card img'));
+    if (!images.length) return;
+    currentImageIndex = (index + images.length) % images.length;
+    const image = images[currentImageIndex];
     lastFocusedImage = image;
     const card = image.closest('.gallery-card');
+    drag = null;
+    zoom = 1;
+    offsetX = 0;
+    offsetY = 0;
     lightboxImage.onload = fitImageToStage;
     lightboxImage.src = image.currentSrc || image.src;
     lightboxImage.alt = image.alt || card?.querySelector('h3')?.textContent || 'Expanded gallery photo';
     lightboxTitle.textContent = card?.querySelector('h3')?.textContent || image.alt || 'Gallery photo';
-    zoom = 1;
-    offsetX = 0;
-    offsetY = 0;
     paintZoom();
-    lightbox.showModal();
     requestAnimationFrame(fitImageToStage);
+  }
+
+  function openImage(image) {
+    const images = Array.from(photoGrid.querySelectorAll('.gallery-card img'));
+    showImageAt(images.indexOf(image));
+    lightbox.showModal();
     document.getElementById('gallery-lightbox-close').focus();
+  }
+
+  function moveImage(direction) {
+    if (!lightbox.open) return;
+    showImageAt(currentImageIndex + direction);
   }
 
   function makeImageOpenable(image) {
@@ -91,6 +107,8 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
     }
   });
 
+  document.getElementById('gallery-previous').addEventListener('click', () => moveImage(-1));
+  document.getElementById('gallery-next').addEventListener('click', () => moveImage(1));
   document.getElementById('gallery-zoom-in').addEventListener('click', () => changeZoom(zoom + .5));
   document.getElementById('gallery-zoom-out').addEventListener('click', () => changeZoom(zoom - .5));
   document.getElementById('gallery-zoom-reset').addEventListener('click', () => changeZoom(1));
@@ -103,6 +121,10 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
   });
   lightbox.addEventListener('click', event => {
     if (event.target === lightbox) lightbox.close();
+  });
+  lightbox.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft') { event.preventDefault(); moveImage(-1); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); moveImage(1); }
   });
   lightboxStage.addEventListener('wheel', event => {
     if (!event.ctrlKey && !event.metaKey) return;
