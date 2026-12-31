@@ -35,7 +35,7 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
   let lastFocusedImage = null;
 
   function paintZoom() {
-    lightboxImage.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${zoom})`;
+    lightboxImage.style.transform = `translate(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px)) scale(${zoom})`;
     lightboxImage.classList.toggle('is-dragging', Boolean(drag));
   }
 
