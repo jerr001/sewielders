@@ -45,9 +45,21 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
     paintZoom();
   }
 
+  function fitImageToStage() {
+    if (!lightboxImage.naturalWidth || !lightboxImage.naturalHeight) return;
+    const stageRect = lightboxStage.getBoundingClientRect();
+    const availableWidth = Math.max(1, stageRect.width - 24);
+    const availableHeight = Math.max(1, stageRect.height - 24);
+    const fit = Math.min(availableWidth / lightboxImage.naturalWidth, availableHeight / lightboxImage.naturalHeight);
+    lightboxImage.style.width = `${lightboxImage.naturalWidth * fit}px`;
+    lightboxImage.style.height = `${lightboxImage.naturalHeight * fit}px`;
+    paintZoom();
+  }
+
   function openImage(image) {
     lastFocusedImage = image;
     const card = image.closest('.gallery-card');
+    lightboxImage.onload = fitImageToStage;
     lightboxImage.src = image.currentSrc || image.src;
     lightboxImage.alt = image.alt || card?.querySelector('h3')?.textContent || 'Expanded gallery photo';
     lightboxTitle.textContent = card?.querySelector('h3')?.textContent || image.alt || 'Gallery photo';
@@ -56,6 +68,7 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
     offsetY = 0;
     paintZoom();
     lightbox.showModal();
+    requestAnimationFrame(fitImageToStage);
     document.getElementById('gallery-lightbox-close').focus();
   }
 
@@ -84,6 +97,7 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
   document.getElementById('gallery-lightbox-close').addEventListener('click', () => lightbox.close());
   lightbox.addEventListener('close', () => {
     drag = null;
+    lightboxImage.onload = null;
     lightboxImage.removeAttribute('src');
     lastFocusedImage?.focus();
   });
@@ -111,6 +125,9 @@ if (photoGrid && lightbox && lightboxImage && lightboxStage) {
   lightboxImage.addEventListener('pointerup', endDrag);
   lightboxImage.addEventListener('pointercancel', endDrag);
   lightbox.addEventListener('close', endDrag);
+  window.addEventListener('resize', () => {
+    if (lightbox.open && zoom === 1) fitImageToStage();
+  });
 
   const galleryObserver = new MutationObserver(records => {
     records.forEach(record => record.addedNodes.forEach(node => {
