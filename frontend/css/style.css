@@ -533,6 +533,36 @@ h1, h2, h3, h4 {
 #gallery-photos,
 #gallery-videos { scroll-margin-top: 100px; }
 
+.gallery-video-nav {
+  position: sticky;
+  top: 84px;
+  z-index: 10;
+  display: flex;
+  justify-content: flex-end;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 .8rem auto;
+  padding: .25rem;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .08);
+}
+
+.gallery-video-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: .55rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--primary-color);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.gallery-video-nav a:hover,
+.gallery-video-nav a:focus-visible { color: #fff; background: var(--accent-strong); }
+
 .gallery-card {
   position: relative;
   overflow: hidden;
